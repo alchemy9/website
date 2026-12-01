@@ -106,6 +106,7 @@
   .project-item>span:nth-child(2),.project-stage{min-width:0}
   .project-info{overflow-wrap:anywhere}
   .project-illustration{height:auto;aspect-ratio:1.85}
+  .project-illustration picture{width:100%;height:100%;display:block}
   .project-illustration img{width:100%;height:100%;display:block;object-fit:cover;object-position:top}
   .project-caption p,.lab-card p,.note-summary{font-size:14px;line-height:1.65}
   .project-links{flex-wrap:wrap;row-gap:9px}
@@ -189,7 +190,7 @@
          <div class="project-workspace">
            <div class="project-list" id="projectList" role="group" aria-label="选择项目"></div>
            <article class="project-stage">
-             <div class="project-illustration"><img id="projectArtwork" alt=""></div>
+             <div class="project-illustration" id="projectArtwork"></div>
              <div class="project-caption">
                <small id="projectEyebrow"></small>
                <h3 id="projectTitle"></h3>
@@ -269,7 +270,7 @@ const githubProjects = [
     name: 'Enterprise AI Work',
     category: '企业项目协同 · 本地演示',
     description: '用模拟台账走完进度汇总、报告审核、整改派发和验收。报告里的进度与风险可以回查对应台账，发布和派发各有确认步骤。',
-    image: './assets/enterprise-ai-work.jpg',
+    artwork: './assets/enterprise-ai-work',
     alt: '待审核的项目进度报告，右侧显示来源台账与模拟数据',
     tags: ['企业协同', '权限与审核', 'Python / SQLite'],
     detail: [
@@ -283,7 +284,7 @@ const githubProjects = [
     name: '承艺 ChengYi',
     category: '非遗数字体验 · 3D 陶艺',
     description: '从山河地图找到青瓷云纹瓶，读完陶瓷工艺篇章，再进入三维工作台拉坯、施釉，保存自己的器物。',
-    image: './assets/chengyi.jpg',
+    artwork: './assets/chengyi',
     alt: '承艺网页的青瓷云纹瓶器物近景',
     tags: ['非遗数字体验', 'Three.js', '对话式交互'],
     detail: [
@@ -297,7 +298,7 @@ const githubProjects = [
     name: '灵镜创作工作台',
     category: '多 Agent 创作流程 · 仓库实践',
     description: '把一条短片创意拆成剧本、角色与场景、分镜、参考图、视频片段和后期剪辑，每个阶段都可以查看并修订中间产物。',
-    image: './assets/lingjing.jpg',
+    artwork: './assets/lingjing',
     alt: '灵镜创作工作台的分镜规划阶段截图，来源为项目仓库',
     tags: ['多 Agent', '分镜工作流', 'FastAPI / Next.js'],
     detail: [
@@ -311,7 +312,7 @@ const githubProjects = [
     name: 'WORKVERSE',
     category: '多角色协作 · 创业经营模拟',
     description: '给虚拟团队一个产品目标，看产品经理、程序员和运营如何澄清需求、评审方案，再用经营账本回看预算和决策。',
-    image: './assets/workverse.jpg',
+    artwork: './assets/workverse',
     alt: 'WORKVERSE 游戏内的模拟经营复盘和 CEO 决策记录',
     tags: ['AI 角色协作', '经营模拟', 'DeepSeek API'],
     detail: [
@@ -402,6 +403,29 @@ projectList.innerHTML = githubProjects.map((project, index) => `
     </span>
   </button>`).join('');
 const projectButtons = [...projectList.querySelectorAll('button')];
+const projectArtwork = $('#projectArtwork');
+// Match the artwork column at the mobile, tablet, and desktop layout breakpoints.
+const artworkSizes = '(max-width: 560px) calc(100vw - 56px), (max-width: 900px) calc(64vw - 60px), (max-width: 1200px) calc(45vw - 104px), (max-width: 1830px) calc(40vw - 78px), 680px';
+
+// Start loading each screenshot before the visitor selects a project.
+const projectPictures = githubProjects.map((project, index) => {
+  const picture = document.createElement('picture');
+  picture.classList.toggle('hidden', index !== 0);
+
+  const source = document.createElement('source');
+  source.type = 'image/webp';
+  source.sizes = artworkSizes;
+  source.srcset = `${project.artwork}-704.webp 704w, ${project.artwork}-1280.webp 1280w`;
+
+  const image = document.createElement('img');
+  image.alt = project.alt;
+  image.decoding = 'async';
+  image.setAttribute('fetchpriority', index === 0 ? 'auto' : 'low');
+  picture.append(source, image);
+  projectArtwork.append(picture);
+  image.src = `${project.artwork}.jpg`;
+  return picture;
+});
 
 function selectProject(index) {
   activeProject = (index + githubProjects.length) % githubProjects.length;
@@ -410,10 +434,8 @@ function selectProject(index) {
     const selected = position === activeProject;
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
+    projectPictures[position].classList.toggle('hidden', !selected);
   });
-  const image = $('#projectArtwork');
-  image.alt = project.alt;
-  image.src = project.image;
   $('#projectEyebrow').textContent = project.category;
   $('#projectTitle').textContent = project.name;
   $('#projectSummary').textContent = project.description;
